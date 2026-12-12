@@ -135,11 +135,20 @@ nav button.on{color:var(--ink)}
 #ytp{position:fixed;inset:0;z-index:25;background:#0b0b0d;display:none;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(12px,env(safe-area-inset-left,0px));overflow-y:auto}
 #ytp.open{display:flex}
 #ytp .bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-#ytp iframe{width:100%;max-width:900px;align-self:center;aspect-ratio:16/9;border:0;border-radius:8px;background:#111;flex:none}
+#ytp .bar b{flex:1;font-size:17px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ytbox{width:100%;max-width:900px;align-self:center;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#111;flex:none}
+#ytbox iframe{width:100%;height:100%;border:0;display:block}
+#ytp.mini{inset:auto max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 74px) auto;width:min(230px,58vw);padding:0;background:#000;border-radius:10px;box-shadow:0 10px 30px #000c;overflow:hidden}
+#ytp.mini .bar{position:absolute;top:0;left:0;right:0;z-index:2;margin:0;padding:2px;background:linear-gradient(#000c,#0000);justify-content:flex-end}
+#ytp.mini .bar b,#ytp.mini .more{display:none}
+#ytp.mini .bar .ic{width:36px;height:36px;color:#fff}
+#ytp.mini #ytbox{border-radius:0}
+#ytp.mini [data-act=ytmini] svg{transform:rotate(180deg)}
 .arts{display:flex;flex-wrap:wrap;gap:8px}
 .arts .chip{display:inline-flex;align-items:center;gap:8px;padding:0 14px 0 4px}
 .arts .chip i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:13px;background:hsl(var(--h) 60% 45%);color:#fff}
 .lbl{font-size:13px;font-weight:700;color:var(--mut);margin:14px 0 8px}
+.yts{margin:4px 0 6px}
 @media(prefers-reduced-motion:reduce){#full{transition:none}.spin i{animation:none}}
 </style>
 </head>
@@ -327,20 +336,44 @@ const row=(t,i,k)=>`<li class="row${cur()&&cur().id===t.id?' on':''}" data-l="${
 const listH=(a,c='')=>{const k=reg(a);return `<ul class="list" data-c="${esc(c)}">${a.map((t,i)=>row(t,i,k)).join('')}</ul>`};
 const shelf=(title,a)=>{const k=reg(a);return `<h2>${esc(title)}</h2><div class="shelf">${a.map((t,i)=>`<button class="card" data-l="${k}" data-i="${i}">${cover(t)}<b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>`).join('')}</div>`};
 const shelfP=(title,a)=>{const k=reg(a);return `<div class="top"><h2>${esc(title)}</h2><button class="ic" style="color:var(--ac);margin-top:18px" data-act="playall" data-k="${k}" aria-label="Tout lire">${ic('play')}</button></div><div class="shelf">${a.map((t,i)=>`<button class="card" data-l="${k}" data-i="${i}">${cover(t)}<b>${esc(t.title)}</b><span>${t.live?'<em class="live">DIRECT</em>':''}${esc(t.artist)}</span></button>`).join('')}</div>`};
-const YT={fr:[["ZKR", "UCTpxrS4qosAlPGcKWiEfr-Q"], ["Lacrim", "UCL3jmsFuuIx5vAxe3X18ZUA"], ["Jul", "UC-GI5LST5T3Gw93yZxjdFaw"], ["Ninho", "UCXdHJabqwLJ3NvPfx6XmS5Q"], ["Gazo", "UCn2DAE87nJp01zbFmUI8V5A"], ["Tiakola", "UC5M-zwNtSM_M2-J-wyRgl4g"], ["SDM", "UC3nGUU-1Vmx17Oh7vVhC4Lg"], ["Werenoi", "UCIA9xFRtkDVBGH_BHvmDK6g"], ["PNL", "UCtBjt766LG9EDVKZx4Q4IHw"], ["Booba", "UCNtD7oDVld6YeaYV7tCXo1A"], ["Niska", "UCtHtVptJ7tDRvbZrTFDrf7A"], ["Naps", "UCfih6kPJCpzWmtCFtlpYK6A"], ["Damso", "UCxsYR3_7CKZeRfdJpqGxmdw"], ["Hamza", "UCGdSAF50uDAxghTy_3MpKng"], ["Koba LaD", "UCCSFseZ6DfCtVO8giGp7GfA"], ["Rim'K", "UCxdVRT5-dLcp4junZpcdLQg"], ["Soolking", "UCz6JjQtnK9XjMwKuqlEkRxw"], ["Leto", "UCP9zhgBhlIwgF5UEf3Pmj8Q"], ["Kaaris", "UCelI_bl2bVS1AFKaZEx44Vw"], ["Heuss L'enfoiré", "UCt9esifQXWLjtEDZpTpOUcg"], ["Maes", "UC8pflMI7DubRMqdqP768p4w"], ["Kalash Criminel", "UCau23dDC0VAVS5lVgE5fU8g"], ["Freeze Corleone", "UCaW8nWryLD0TunnyUYqp5dQ"], ["Zola", "UCz_lud52KfAbVTanpedusUw"], ["Nekfeu", "UCvuoyvO5ae3EpxQoLErgR2Q"], ["Orelsan", "UCEnFzIYw3BrndPCddyQ6c5A"], ["Jok'Air", "UCEnTjQO2S-Vpc_OBH8hRw-Q"], ["Guy2Bezbar", "UCWy0VFXt-zTNB6u1lYQMfZQ"], ["L2B", "UCiADY94gaAZlXpItKC0P26g"], ["Morad", "UCtAhIlz3P9mzJ0jWxaZ8RYA"]],us:[["Drake", "UCByOQJjav0CUDwxCk-jVNRQ"], ["Travis Scott", "UCtxdfwb9wfkoGocVUAJ-Bmg"], ["Kendrick Lamar", "UC3lBXcrKFnFAFkfVk5WuKcQ"], ["Future", "UCSDvKdIQOwTfcyOimSi9oYA"], ["21 Savage", "UCOjEHmBKwdS7joWpW0VrXkg"], ["Lil Baby", "UCVS88tG_NYgxF6Udnx2815Q"], ["Gunna", "UCAkIMkEaa9sZmjcy7mfd5lQ"], ["Metro Boomin", "UCKC11MOR51CLg4JpYj8jb4g"], ["Playboi Carti", "UC652oRUvX1onwrrZ8ADJRPw"], ["Lil Durk", "UCaxOQZrF5llUMp-JjesUz1A"], ["Central Cee", "UCV_CsAy5CNBX_uwDQ7RMe1Q"], ["Don Toliver", "UCgT01FILdWB9BsXBXKjpQ7A"], ["Eminem", "UCfM3zsQsOnfWNUppiycmBuw"], ["50 Cent", "UC8zJedg1f4sKnyuHWeS6vyw"], ["Pop Smoke", "UCSaPKJpNd-Mkm6hhelIYSlQ"], ["Rod Wave", "UCenjunBhBhvKjfDAESnoppw"], ["J. Cole", "UCnc6db-y3IU7CkT_yeVXdVg"], ["Ye (Kanye West)", "UCs6eXM7s8Vl5WcECcRHc2qQ"], ["Lil Wayne", "UCO9zJy7HWrIS3ojB4Lr7Yqw"], ["A$AP Rocky", "UC0KAFLxIiaR_FFNYDL3utGw"]]};
-const artGrid=()=>[['fr','Rap FR'],['us','Rap US']].map(([k,l])=>`<p class="lbl">${l}</p><div class="arts">${YT[k].map(([n,id])=>`<button class="chip" data-act="yt" data-yid="${id}" data-n="${esc(n)}" style="--h:${hue(n)}"><i>${esc(n.charAt(0))}</i>${esc(n)}</button>`).join('')}</div>`).join('');
-function openYT(id,n){
-  if(!/^UC[\w-]{22}$/.test(id))return;
+/* ---------- sons à la demande (lecteur YouTube officiel) ---------- */
+let CAT=null,catP=null;
+const CATS=[['fr','Rap FR'],['ma','Rap marocain'],['us','Rap US']];
+const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const ytT=(a,[v,t])=>({id:'yt:'+v,src:'yt',vid:v,title:t.replace(new RegExp('^'+a.n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*[-–—,&:]*\\s*','i'),'')||t,artist:a.n,art:'https://i.ytimg.com/vi/'+v+'/mqdefault.jpg'});
+function loadCat(){if(catP)return catP;catP=fetch('catalog.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{CAT=j.artists.filter(a=>a.t&&a.t.length).map(a=>({...a,tr:a.t.map(x=>ytT(a,x))}));if(view.n==='rap'||view.n==='art'||(view.n==='search'&&SQ.mode==='yt'))refresh();return CAT}).catch(()=>{catP=null;CAT=[];return CAT});return catP}
+const artGrid=()=>!CAT?loading():CAT.length?CATS.map(([k,l])=>{const a=CAT.map((x,i)=>[x,i]).filter(([x])=>x.c===k);return a.length?`<p class="lbl">${l}</p><div class="arts">${a.map(([x,i])=>`<button class="chip" data-art="${i}" style="--h:${hue(x.n)}"><i>${esc(x.n.charAt(0))}</i>${esc(x.n)}</button>`).join('')}</div>`:''}).join(''):offNote();
+const rowYT=(t,i,k)=>`<li class="row${YTcur&&YTcur.vid===t.vid?' on':''}" data-ytl="${k}" data-i="${i}">${cover(t)}<div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></li>`;
+const listYT=a=>{const k=reg(a);return `<ul class="list">${a.map((t,i)=>rowYT(t,i,k)).join('')}</ul>`};
+function ytSearch(q,max=60){if(!CAT)return [];const w=norm(q).split(/\s+/).filter(Boolean);if(!w.length)return [];const out=[];for(const a of CAT)for(const t of a.tr){const h=norm(a.n+' '+t.title);if(w.every(x=>h.includes(x))){out.push(t);if(out.length>=max)return out}}return out}
+let YTcur=null,YTq=[];
+function playYT(list,i){
+  if(!list||!list[i])return;
+  YTq=list.slice(i,i+40);YTcur=YTq[0];
   A.pause();closeFull();
+  const ids=YTq.map(t=>t.vid);
   const p=$('#ytp');
-  p.innerHTML=`<div class="bar"><button class="ic" style="color:var(--ink)" data-act="ytclose" aria-label="Fermer">${ic('down')}</button><b style="font-size:20px;font-weight:800">${esc(n)}</b></div><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=UULF${id.slice(2)}&autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc(n)}"></iframe><p class="mut" style="text-align:center;margin:10px 0 0">Les sons de ${esc(n)} s’enchaînent tout seuls. Garde l’écran allumé.</p><h2>Autres artistes</h2>${artGrid()}`;
-  p.classList.add('open');p.scrollTop=0;
+  p.innerHTML=`<div class="bar"><button class="ic" style="color:var(--ink)" data-act="ytmini" aria-label="Réduire et continuer l’écoute">${ic('down')}</button><b>${esc(YTcur.title)}</b><button class="ic" style="color:var(--ink)" data-act="ytclose" aria-label="Arrêter">${ic('close')}</button></div><div id="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${ids[0]}?autoplay=1&playsinline=1&rel=0${ids.length>1?'&playlist='+ids.slice(1).join(','):''}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc(YTcur.title)}"></iframe></div><div class="more"><p class="mut" style="text-align:center;margin:10px 0 0">Touche ⌄ pour réduire : le son continue pendant que tu navigues dans Zik.</p><h2>À suivre</h2>${listYT(YTq)}</div>`;
+  p.classList.add('open');p.classList.remove('mini');p.scrollTop=0;
+  if(view.n!=='search')refresh();
 }
-function closeYT(){const p=$('#ytp');p.classList.remove('open');p.innerHTML=''}
+const ytMini=()=>{const p=$('#ytp');if(p.classList.contains('open'))p.classList.add('mini')};
+const ytBig=()=>{const p=$('#ytp');if(p.classList.contains('open')){p.classList.remove('mini');p.scrollTop=0}};
+function closeYT(){const p=$('#ytp');p.classList.remove('open','mini');p.innerHTML='';YTcur=null;YTq=[]}
 A.addEventListener('play',()=>{if($('#ytp').classList.contains('open'))closeYT()});
+function vArt(){
+  const a=CAT&&CAT[view.k];if(!a){loadCat();return `<button class="ic" style="color:var(--ink);margin-left:-10px" data-act="back" aria-label="Retour">${ic('back')}</button>${loading()}`}
+  const k=reg(a.tr);
+  return `<button class="ic" style="color:var(--ink);margin-left:-10px" data-act="back" aria-label="Retour">${ic('back')}</button>
+  <div class="hero">${cover({id:a.id,title:a.n})}<div><span class="kind">${esc((CATS.find(c=>c[0]===a.c)||['',''])[1])}</span><h1>${esc(a.n)}</h1><span class="mut">${plural(a.tr.length)} · chaîne YouTube officielle</span></div></div>
+  <div class="actions"><button class="ic" data-act="ytshuf" data-k="${k}" aria-label="Lecture aléatoire">${ic('shuffle')}</button><button class="play-big" data-act="ytall" data-k="${k}" aria-label="Tout lire">${ic('play')}</button></div>
+  ${listYT(a.tr)}`;
+}
+let YQ='';
+const ytResH=()=>{if(!YQ.trim())return '';if(!CAT)return loading();const a=ytSearch(YQ,40);return a.length?listYT(a):'<p class="note">Aucun son trouvé chez ces artistes. Essaie un autre mot, ou l’onglet Rechercher → Sons.</p>'};
 function vRap(){
   let h=`<h1>Rap</h1><p class="mut">Choisis un artiste pour écouter ses sons à la demande, ou lance une radio rap en direct (Skyrock, NRJ Rap Français, Génération JUL…). Touche ▶ pour enchaîner une liste.</p><div class="chips"><button class="chip" data-genre="0">Toutes les radios rap</button><button class="chip" data-genre="1">Radios hip-hop</button><button class="chip" data-act="raprefresh">Actualiser</button></div>`;
-  h+=`<h2>Sons à la demande</h2>${artGrid()}`;
+  loadCat();h+=`<h2>Sons à la demande</h2><form id="ytf" class="search yts" role="search">${ic('search')}<input id="ytq" type="search" placeholder="Un son, un artiste…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un son" value="${esc(YQ)}"></form><div id="ytres">${ytResH()}</div>${artGrid()}`;
   for(const [k,title] of RAP){const a=C[k];h+=a&&a.length?shelfP(title,a):`<h2>${esc(title)}</h2>${C[k+'Err']||(a&&!a.length)?offNote():loading()}`}
   return h;
 }
@@ -360,9 +393,9 @@ function vHome(){
   h+=C.fr&&C.fr.length?shelf('Radios les plus écoutées en France',C.fr):`<h2>Radios les plus écoutées en France</h2>${C.frErr?'<p class="note">Radios indisponibles pour le moment.</p>':loading()}`;
   return h;
 }
-let SQ={q:'',mode:'au',tag:null};
+let SQ={q:'',mode:'yt',tag:null};
 function vSearch(){
-  return `<h1>Rechercher</h1><form id="sf" class="search" role="search">${ic('search')}<input id="q" type="search" placeholder="Titre, artiste, radio…" autocomplete="off" enterkeyhint="search" value="${esc(SQ.q)}" aria-label="Rechercher"></form><div class="chips" id="modes">${[['au','Titres'],['rd','Radios'],['lf','Ma musique']].map(([k,n])=>`<button class="chip${SQ.mode===k?' on':''}" data-mode="${k}">${n}</button>`).join('')}</div><div id="res"></div>`;
+  return `<h1>Rechercher</h1><form id="sf" class="search" role="search">${ic('search')}<input id="q" type="search" placeholder="Titre, artiste, radio…" autocomplete="off" enterkeyhint="search" value="${esc(SQ.q)}" aria-label="Rechercher"></form><div class="chips" id="modes">${[['yt','Sons'],['au','Titres libres'],['rd','Radios'],['lf','Ma musique']].map(([k,n])=>`<button class="chip${SQ.mode===k?' on':''}" data-mode="${k}">${n}</button>`).join('')}</div><div id="res"></div>`;
 }
 let rk=0;
 async function renderRes(){
@@ -370,6 +403,7 @@ async function renderRes(){
   for(const b of $$('#modes .chip'))b.classList.toggle('on',b.dataset.mode===SQ.mode);
   if(!q&&!SQ.tag){r.innerHTML=`<h2>Parcourir les radios</h2><div class="genres">${GENRES.map((g,i)=>`<button class="gt" style="--h:${g[2]}" data-genre="${i}">${g[0]}</button>`).join('')}</div>`;return}
   const g=GENRES.find(x=>x[1]===SQ.tag);const head=!q&&g?`<h2>${esc(g[0])}</h2>`:'<div style="height:10px"></div>';
+  if(SQ.mode==='yt'){if(!q){r.innerHTML='<p class="note">Tape un titre ou un artiste : ZKR, Lacrim, Stormy, Interlude…</p>';return}if(!CAT){r.innerHTML=head+loading();loadCat();return}const a=ytSearch(q,80);r.innerHTML=head+(a.length?listYT(a):'<p class="note">Aucun son trouvé. Essaie un autre mot.</p>');return}
   if(SQ.mode==='lf'){const ql=(q||(g?g[0]:'')).toLowerCase();const a=S.locals.filter(t=>(t.title+' '+t.artist).toLowerCase().includes(ql));r.innerHTML=head+(a.length?listH(a,'local'):'<p class="note">Aucun de tes fichiers ne correspond.</p>');return}
   const key=SQ.mode+'|'+q+'|'+SQ.tag;
   if(!C[key])r.innerHTML=head+loading();
@@ -397,8 +431,8 @@ function vCol(){
 }
 function render(){
   const m=$('#main');
-  m.innerHTML=`<div class="wrap">${view.n==='search'?vSearch():view.n==='lib'?vLib():view.n==='col'?vCol():view.n==='rap'?vRap():vHome()}</div>`;
-  const tab=view.n==='col'?'lib':view.n;
+  m.innerHTML=`<div class="wrap">${view.n==='search'?vSearch():view.n==='lib'?vLib():view.n==='col'?vCol():view.n==='rap'?vRap():view.n==='art'?vArt():vHome()}</div>`;
+  const tab=view.n==='col'?'lib':view.n==='art'?'rap':view.n;
   for(const b of $$('nav button'))b.classList.toggle('on',b.dataset.tab===tab);
   if(view.n==='search')renderRes();
   if(view.n==='rap')loadRap();
@@ -434,7 +468,7 @@ const closeFull=()=>{fullOpen=false;$('#full').classList.remove('open')};
 
 /* ---------- événements ---------- */
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-opt],[data-act],[data-tab],[data-l],[data-col],[data-genre],[data-mode]');
+  const b=e.target.closest('[data-opt],[data-act],[data-tab],[data-l],[data-col],[data-genre],[data-mode],[data-ytl],[data-art]');
   if(e.target.id==='sheet'){closeSheet();return}
   if(!b)return;const d=b.dataset;
   if(d.opt!=null){const o=SO[+d.opt];closeSheet();o&&o.f();return}
@@ -459,13 +493,17 @@ document.addEventListener('click',e=>{
       case 'plmenu':{const p=S.playlists.find(x=>x.id===view.k);p&&plMenu(p);break}
       case 'cancel':closeSheet();break;
       case 'raprefresh':rapDone=false;loadRap(true);toast('Actualisation…');break;
-      case 'yt':openYT(d.yid,d.n);break;
       case 'ytclose':closeYT();break;
+      case 'ytmini':{const p=$('#ytp');if(p.classList.contains('mini'))ytBig();else ytMini();break}
+      case 'ytall':playYT(L[d.k],0);break;
+      case 'ytshuf':{const a=L[d.k].slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}playYT(a,0);break}
       case 'hideinstall':S.hideInstall=true;save();render();break;
     }
     return;
   }
-  if(d.tab){closeFull();closeYT();hist=[];view={n:d.tab};render();$('#main').scrollTop=0;return}
+  if(d.tab){closeFull();ytMini();hist=[];view={n:d.tab};render();$('#main').scrollTop=0;return}
+  if(d.ytl){playYT(L[d.ytl],+d.i);return}
+  if(d.art!=null){ytMini();go({n:'art',k:+d.art});return}
   if(d.l){playList(L[d.l],+d.i);return}
   if(d.col){go({n:'col',k:d.col});return}
   if(d.genre){const g=GENRES[+d.genre];SQ={q:'',mode:'rd',tag:g[1]};hist=[];view={n:'search'};render();$('#main').scrollTop=0;return}
@@ -473,20 +511,23 @@ document.addEventListener('click',e=>{
 });
 let deb;
 document.addEventListener('input',e=>{
+  if(e.target.id==='ytq'){YQ=e.target.value;clearTimeout(deb);deb=setTimeout(()=>{const r=$('#ytres');if(r)r.innerHTML=ytResH()},250);return}
   if(e.target.id==='q'){SQ.q=e.target.value;if(SQ.q.trim())SQ.tag=null;clearTimeout(deb);deb=setTimeout(renderRes,400)}
   else if(e.target.id==='seek'){seeking=true;const d=A.duration;if(isFinite(d))$('#tcur').textContent=fmt(e.target.value/1000*d)}
 });
 document.addEventListener('change',e=>{if(e.target.id==='seek'){const d=A.duration;if(isFinite(d))A.currentTime=e.target.value/1000*d;seeking=false}});
 document.addEventListener('submit',e=>{
   e.preventDefault();
+  if(e.target.id==='ytf'){$('#ytq').blur();const r=$('#ytres');if(r)r.innerHTML=ytResH();return}
   if(e.target.id==='sf'){clearTimeout(deb);$('#q').blur();renderRes()}
   else if(e.target.id==='askf'){const v=$('#askin').value;closeSheet();askCb&&askCb(v)}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#ytp').classList.contains('open'))closeYT();else if($('#sheet').classList.contains('open'))closeSheet();else if(fullOpen)closeFull()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#ytp').classList.contains('open')&&!$('#ytp').classList.contains('mini'))ytMini();else if($('#sheet').classList.contains('open'))closeSheet();else if(fullOpen)closeFull()}});
 
 /* ---------- démarrage ---------- */
 render();
 loadHome();
+loadCat();
 (async()=>{
   if(!S.locals.length)return;
   try{for(const t of S.locals){const b=await getFile(t.id);if(b)mem.set(t.id,b)}}catch{}
