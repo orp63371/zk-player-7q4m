@@ -320,12 +320,29 @@ const shelfP=(title,a)=>{const k=reg(a);return `<div class="top"><h2>${esc(title
 let CAT=null,catP=null;
 const CATS=[['fr','Rap FR'],['ma','Rap marocain'],['us','Rap US']];
 const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-const ytT=(a,[v,t])=>({id:'yt:'+v,src:'yt',vid:v,title:t.replace(new RegExp('^'+a.n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*[-–—,&:]*\\s*','i'),'')||t,artist:a.n,art:'https://i.ytimg.com/vi/'+v+'/mqdefault.jpg'});
+const ytT=(a,[v,t])=>({id:'yt:'+v,src:'yt',vid:v,title:t,artist:a.n,art:'https://i.ytimg.com/vi/'+v+'/mqdefault.jpg'});
 function loadCat(){if(catP)return catP;catP=fetch('catalog.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{CAT=j.artists.filter(a=>a.t&&a.t.length).map(a=>({...a,tr:a.t.map(x=>ytT(a,x))}));if(view.n==='rap'||view.n==='art'||(view.n==='search'&&SQ.mode==='yt'))refresh();return CAT}).catch(()=>{catP=null;CAT=[];return CAT});return catP}
 const artGrid=()=>!CAT?loading():CAT.length?CATS.map(([k,l])=>{const a=CAT.map((x,i)=>[x,i]).filter(([x])=>x.c===k);return a.length?`<p class="lbl">${l}</p><div class="arts">${a.map(([x,i])=>`<button class="chip" data-art="${i}" style="--h:${hue(x.n)}"><i>${esc(x.n.charAt(0))}</i>${esc(x.n)}</button>`).join('')}</div>`:''}).join(''):offNote();
 const rowYT=(t,i,k)=>`<li class="row${YTcur&&YTcur.vid===t.vid?' on':''}" data-ytl="${k}" data-i="${i}">${cover(t)}<div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></li>`;
 const listYT=a=>{const k=reg(a);return `<ul class="list">${a.map((t,i)=>rowYT(t,i,k)).join('')}</ul>`};
 function ytSearch(q,max=60){if(!CAT)return [];const w=norm(q).split(/\s+/).filter(Boolean);if(!w.length)return [];const out=[];for(const a of CAT)for(const t of a.tr){const h=norm(a.n+' '+t.title);if(w.every(x=>h.includes(x))){out.push(t);if(out.length>=max)return out}}return out}
+const withTO=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+const ytMk=(v,t,a)=>/^[\w-]{11}$/.test(v)?{id:'yt:'+v,src:'yt',vid:v,title:String(t||''),artist:String(a||'YouTube').replace(/ - Topic$/,''),art:'https://i.ytimg.com/vi/'+v+'/mqdefault.jpg'}:null;
+async function ytOnline(q){
+  const k='yto|'+q;if(C[k])return C[k];
+  const P=async()=>{const r=await fetch('https://api.piped.private.coffee/search?q='+encodeURIComponent(q)+'&filter=videos');if(!r.ok)throw 0;const j=await r.json();const a=(j.items||[]).filter(x=>x&&x.url&&/watch\?v=/.test(x.url)).map(x=>ytMk(x.url.split('v=')[1].slice(0,11),x.title,x.uploaderName)).filter(Boolean);if(!a.length)throw 0;return a};
+  const I=async()=>{const r=await fetch('https://invidious.f5.si/api/v1/search?q='+encodeURIComponent(q)+'&type=video');if(!r.ok)throw 0;const j=await r.json();const a=(Array.isArray(j)?j:[]).filter(x=>x&&x.videoId).map(x=>ytMk(x.videoId,x.title,x.author)).filter(Boolean);if(!a.length)throw 0;return a};
+  const a=await Promise.any([withTO(P(),9000),withTO(I(),9000)]);
+  C[k]=a;return a;
+}
+async function renderYT(box,q,my,ok){
+  q=q.trim();if(!box)return;
+  if(!q){box.innerHTML='';return}
+  const local=ytSearch(q,12);
+  box.innerHTML=(local.length?`<h2>Dans tes artistes</h2>${listYT(local)}`:'')+`<h2>Sur YouTube</h2><div class="ytonline">${loading()}</div>`;
+  try{const a=await ytOnline(q);if(!ok(my))return;const d=box.querySelector('.ytonline');if(d)d.innerHTML=listYT(a)}
+  catch{if(!ok(my))return;const d=box.querySelector('.ytonline');if(d)d.innerHTML='<p class="note">La recherche YouTube ne répond pas pour le moment. Réessaie dans un instant.</p>'}
+}
 let YTcur=null,YTq=[];
 function playYT(list,i){
   if(!list||!list[i])return;
@@ -350,7 +367,7 @@ function vArt(){
   ${listYT(a.tr)}`;
 }
 let YQ='';
-const ytResH=()=>{if(!YQ.trim())return '';if(!CAT)return loading();const a=ytSearch(YQ,40);return a.length?listYT(a):'<p class="note">Aucun son trouvé chez ces artistes. Essaie un autre mot, ou l’onglet Rechercher → Sons.</p>'};
+let yk=0;const ytResH=()=>{const my=++yk;setTimeout(()=>renderYT($('#ytres'),YQ,my,m=>m===yk),0);return ''};
 function vRap(){
   let h=`<h1>Rap</h1><p class="mut">Choisis un artiste pour écouter ses sons à la demande, ou lance une radio rap en direct (Skyrock, NRJ Rap Français, Génération JUL…). Touche ▶ pour enchaîner une liste.</p><div class="chips"><button class="chip" data-genre="0">Toutes les radios rap</button><button class="chip" data-genre="1">Radios hip-hop</button><button class="chip" data-act="raprefresh">Actualiser</button></div>`;
   loadCat();h+=`<h2>Sons à la demande</h2><form id="ytf" class="search yts" role="search">${ic('search')}<input id="ytq" type="search" placeholder="Un son, un artiste…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un son" value="${esc(YQ)}"></form><div id="ytres">${ytResH()}</div>${artGrid()}`;
@@ -383,7 +400,7 @@ async function renderRes(){
   for(const b of $$('#modes .chip'))b.classList.toggle('on',b.dataset.mode===SQ.mode);
   if(!q&&!SQ.tag){r.innerHTML=`<h2>Parcourir les radios</h2><div class="genres">${GENRES.map((g,i)=>`<button class="gt" style="--h:${g[2]}" data-genre="${i}">${g[0]}</button>`).join('')}</div>`;return}
   const g=GENRES.find(x=>x[1]===SQ.tag);const head=!q&&g?`<h2>${esc(g[0])}</h2>`:'<div style="height:10px"></div>';
-  if(SQ.mode==='yt'){if(!q){r.innerHTML='<p class="note">Tape un titre ou un artiste : ZKR, Lacrim, Stormy, Interlude…</p>';return}if(!CAT){r.innerHTML=head+loading();loadCat();return}const a=ytSearch(q,80);r.innerHTML=head+(a.length?listYT(a):'<p class="note">Aucun son trouvé. Essaie un autre mot.</p>');return}
+  if(SQ.mode==='yt'){if(!q){r.innerHTML='<p class="note">Tape un titre ou un artiste : ZKR, Stormy, SCH, Interlude…</p>';return}loadCat();renderYT(r,q,my,m=>m===rk);return}
   if(SQ.mode==='lf'){const ql=(q||(g?g[0]:'')).toLowerCase();const a=S.locals.filter(t=>(t.title+' '+t.artist).toLowerCase().includes(ql));r.innerHTML=head+(a.length?listH(a,'local'):'<p class="note">Aucun de tes fichiers ne correspond.</p>');return}
   const key=SQ.mode+'|'+q+'|'+SQ.tag;
   if(!C[key])r.innerHTML=head+loading();
