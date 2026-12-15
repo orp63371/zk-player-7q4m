@@ -334,13 +334,15 @@ const listH=(a,c='')=>{const k=reg(a);return `<ul class="list" data-c="${esc(c)}
 const shelf=(title,a)=>{const k=reg(a);return `<h2>${esc(title)}</h2><div class="shelf">${a.map((t,i)=>`<button class="card" data-l="${k}" data-i="${i}">${cover(t)}<b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>`).join('')}</div>`};
 const shelfP=(title,a)=>{const k=reg(a);return `<div class="top"><h2>${esc(title)}</h2><button class="ic" style="color:var(--ac);margin-top:18px" data-act="playall" data-k="${k}" aria-label="Tout lire">${ic('play')}</button></div><div class="shelf">${a.map((t,i)=>`<button class="card" data-l="${k}" data-i="${i}">${cover(t)}<b>${esc(t.title)}</b><span>${t.live?'<em class="live">DIRECT</em>':''}${esc(t.artist)}</span></button>`).join('')}</div>`};
 /* ---------- sons à la demande (lecteur YouTube officiel) ---------- */
-let CAT=null,catP=null;
+let CAT=null,catP=null,NEW=[];
+const ago=d=>d<1?'aujourd’hui':d<2?'hier':d<7?'il y a '+d+' j':d<30?'il y a '+Math.round(d/7)+' sem.':'il y a '+Math.round(d/30)+' mois';
+const shelfYT=(title,a)=>{if(!a.length)return '';const k=reg(a);return `<h2>${esc(title)}</h2><div class="shelf">${a.map((t,i)=>`<button class="card" data-ytl="${k}" data-i="${i}">${cover(t)}<b>${esc(t.title)}</b><span>${esc(t.artist)}${t.days!=null?' · '+ago(t.days):''}</span></button>`).join('')}</div>`};
 const CATS=[['fr','Rap FR'],['ma','Rap marocain'],['us','Rap US']];
 const norm=x=>String(x||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-const ytT=(a,[v,t])=>({id:'yt:'+v,src:'yt',vid:v,title:t,artist:a.n,art:'https://i.ytimg.com/vi/'+v+'/mqdefault.jpg'});
-function loadCat(){if(catP)return catP;catP=fetch('catalog.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{CAT=j.artists.filter(a=>a.t&&a.t.length).map(a=>({...a,tr:a.t.map(x=>ytT(a,x))}));if(view.n==='rap'||view.n==='art'||(view.n==='search'&&SQ.mode==='yt'))refresh();return CAT}).catch(()=>{catP=null;CAT=[];return CAT});return catP}
+const ytT=(a,[v,t,g])=>({id:'yt:'+v,src:'yt',vid:v,title:t,artist:a.n,art:'https://i.ytimg.com/vi/'+v+'/mqdefault.jpg',age:g});
+function loadCat(){if(catP)return catP;catP=fetch('catalog.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{CAT=j.artists.filter(a=>a.t&&a.t.length).map(a=>({...a,tr:a.t.map(x=>ytT(a,x))}));const off=Math.max(0,Math.round((Date.now()-new Date(j.updated+'T12:00:00').getTime())/864e5));NEW=CAT.flatMap(a=>a.tr.filter(t=>t.age!=null).map(t=>({...t,days:t.age+off}))).filter(t=>t.days<=60).sort((x,y)=>x.days-y.days).slice(0,40);if(view.n==='home'||view.n==='rap'||view.n==='art'||(view.n==='search'&&SQ.mode==='yt'))refresh();return CAT}).catch(()=>{catP=null;CAT=[];return CAT});return catP}
 const artGrid=()=>!CAT?loading():CAT.length?CATS.map(([k,l])=>{const a=CAT.map((x,i)=>[x,i]).filter(([x])=>x.c===k);return a.length?`<p class="lbl">${l}</p><div class="arts">${a.map(([x,i])=>`<button class="chip" data-art="${i}" style="--h:${hue(x.n)}"><i>${esc(x.n.charAt(0))}</i>${esc(x.n)}</button>`).join('')}</div>`:''}).join(''):offNote();
-const rowYT=(t,i,k)=>`<li class="row${YTcur&&YTcur.vid===t.vid?' on':''}" data-ytl="${k}" data-i="${i}">${cover(t)}<div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></div></li>`;
+const rowYT=(t,i,k)=>`<li class="row${YTcur&&YTcur.vid===t.vid?' on':''}" data-ytl="${k}" data-i="${i}">${cover(t)}<div class="meta"><b>${esc(t.title)}</b><span>${esc(t.artist)}${t.days!=null?' · '+ago(t.days):''}</span></div></li>`;
 const listYT=a=>{const k=reg(a);return `<ul class="list">${a.map((t,i)=>rowYT(t,i,k)).join('')}</ul>`};
 function ytSearch(q,max=60){if(!CAT)return [];const w=norm(q).split(/\s+/).filter(Boolean);if(!w.length)return [];const out=[];for(const a of CAT)for(const t of a.tr){const h=norm(a.n+' '+t.title);if(w.every(x=>h.includes(x))){out.push(t);if(out.length>=max)return out}}return out}
 const withTO=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
@@ -389,7 +391,7 @@ let YQ='';
 let yk=0;const ytResH=()=>{const my=++yk;setTimeout(()=>renderYT($('#ytres'),YQ,my,m=>m===yk),0);return ''};
 function vRap(){
   let h=`<h1>Rap</h1><p class="mut">Choisis un artiste pour écouter ses sons à la demande, ou lance une radio rap en direct (Skyrock, NRJ Rap Français, Génération JUL…). Touche ▶ pour enchaîner une liste.</p><div class="chips"><button class="chip" data-genre="0">Toutes les radios rap</button><button class="chip" data-genre="1">Radios hip-hop</button><button class="chip" data-act="raprefresh">Actualiser</button></div>`;
-  loadCat();h+=`<h2>Sons à la demande</h2><form id="ytf" class="search yts" role="search">${ic('search')}<input id="ytq" type="search" placeholder="Un son, un artiste…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un son" value="${esc(YQ)}"></form><div class="chips" style="margin:8px 0 0"><button class="chip${ytApp?'':' on'}" data-act="ytmode" data-v="0">Lire dans Zik</button><button class="chip${ytApp?' on':''}" data-act="ytmode" data-v="1">Lire dans l’appli YouTube</button></div><p class="mut" style="margin:6px 0 0">Si YouTube te demande de te connecter, choisis « Lire dans l’appli YouTube ».</p><div id="ytres">${ytResH()}</div>${artGrid()}`;
+  loadCat();h+=shelfYT('Nouveautés',NEW);h+=`<h2>Sons à la demande</h2><form id="ytf" class="search yts" role="search">${ic('search')}<input id="ytq" type="search" placeholder="Un son, un artiste…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un son" value="${esc(YQ)}"></form><div class="chips" style="margin:8px 0 0"><button class="chip${ytApp?'':' on'}" data-act="ytmode" data-v="0">Lire dans Zik</button><button class="chip${ytApp?' on':''}" data-act="ytmode" data-v="1">Lire dans l’appli YouTube</button></div><p class="mut" style="margin:6px 0 0">Si YouTube te demande de te connecter, choisis « Lire dans l’appli YouTube ».</p><div id="ytres">${ytResH()}</div>${artGrid()}`;
   for(const [k,title] of RAP){const a=C[k];h+=a&&a.length?shelfP(title,a):`<h2>${esc(title)}</h2>${C[k+'Err']||(a&&!a.length)?offNote():loading()}`}
   return h;
 }
@@ -403,6 +405,7 @@ function vHome(){
   const quick=[colData('liked'),colData('local'),...S.playlists.slice(0,6).map(p=>colData(p.id))];
   let h=showInstall()?`<div class="install"><p>Installe Zik : dans Safari, touche <b>Partager</b> puis <b>Sur l’écran d’accueil</b>.</p><button class="ic" data-act="hideinstall" aria-label="Fermer">${ic('close')}</button></div>`:'';
   h+=`<h1>${greet()}</h1><div class="quick">${quick.map(c=>`<button class="qt" data-col="${esc(c.id)}">${cover(c,c.icon)}<span>${esc(c.title)}</span></button>`).join('')}</div>`;
+  h+=shelfYT('Nouveautés rap',NEW);
   if(S.recent.length)h+=shelf('Écoutés récemment',S.recent);
   h+=C.trend&&C.trend.length?shelf('Tendances de la semaine',C.trend):`<h2>Tendances de la semaine</h2>${C.trendErr?offNote():loading()}`;
   h+=`<h2>Radios par genre</h2><div class="chips">${GENRES.map((g,i)=>`<button class="chip" data-genre="${i}">${g[0]}</button>`).join('')}</div>`;
