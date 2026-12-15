@@ -361,8 +361,10 @@ async function renderYT(box,q,my,ok){
   catch{if(!ok(my))return;const d=box.querySelector('.ytonline');if(d)d.innerHTML='<p class="note">La recherche YouTube ne répond pas pour le moment. Réessaie dans un instant.</p>'}
 }
 let YTcur=null,YTq=[];
+let ytApp=LS.get('ytApp',false);
 function playYT(list,i){
   if(!list||!list[i])return;
+  if(ytApp){A.pause();const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+list[i].vid;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();return}
   YTq=list.slice(i,i+40);YTcur=YTq[0];
   A.pause();closeFull();
   const ids=YTq.map(t=>t.vid);
@@ -387,7 +389,7 @@ let YQ='';
 let yk=0;const ytResH=()=>{const my=++yk;setTimeout(()=>renderYT($('#ytres'),YQ,my,m=>m===yk),0);return ''};
 function vRap(){
   let h=`<h1>Rap</h1><p class="mut">Choisis un artiste pour écouter ses sons à la demande, ou lance une radio rap en direct (Skyrock, NRJ Rap Français, Génération JUL…). Touche ▶ pour enchaîner une liste.</p><div class="chips"><button class="chip" data-genre="0">Toutes les radios rap</button><button class="chip" data-genre="1">Radios hip-hop</button><button class="chip" data-act="raprefresh">Actualiser</button></div>`;
-  loadCat();h+=`<h2>Sons à la demande</h2><form id="ytf" class="search yts" role="search">${ic('search')}<input id="ytq" type="search" placeholder="Un son, un artiste…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un son" value="${esc(YQ)}"></form><div id="ytres">${ytResH()}</div>${artGrid()}`;
+  loadCat();h+=`<h2>Sons à la demande</h2><form id="ytf" class="search yts" role="search">${ic('search')}<input id="ytq" type="search" placeholder="Un son, un artiste…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un son" value="${esc(YQ)}"></form><div class="chips" style="margin:8px 0 0"><button class="chip${ytApp?'':' on'}" data-act="ytmode" data-v="0">Lire dans Zik</button><button class="chip${ytApp?' on':''}" data-act="ytmode" data-v="1">Lire dans l’appli YouTube</button></div><p class="mut" style="margin:6px 0 0">Si YouTube te demande de te connecter, choisis « Lire dans l’appli YouTube ».</p><div id="ytres">${ytResH()}</div>${artGrid()}`;
   for(const [k,title] of RAP){const a=C[k];h+=a&&a.length?shelfP(title,a):`<h2>${esc(title)}</h2>${C[k+'Err']||(a&&!a.length)?offNote():loading()}`}
   return h;
 }
@@ -508,6 +510,7 @@ document.addEventListener('click',e=>{
       case 'cancel':closeSheet();break;
       case 'raprefresh':rapDone=false;loadRap(true);toast('Actualisation…');break;
       case 'ytclose':closeYT();break;
+      case 'ytmode':ytApp=d.v==='1';LS.set('ytApp',ytApp);toast(ytApp?'Les sons s’ouvriront dans l’appli YouTube':'Les sons se liront dans Zik');refresh();break;
       case 'ytmini':{const p=$('#ytp');if(p.classList.contains('mini'))ytBig();else ytMini();break}
       case 'ytall':playYT(L[d.k],0);break;
       case 'ytshuf':{const a=L[d.k].slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}playYT(a,0);break}
