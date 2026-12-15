@@ -139,7 +139,7 @@ nav button.on{color:var(--ink)}
 #ytbox iframe{width:100%;height:100%;border:0;display:block}
 #ytp.mini{inset:auto max(8px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 74px) auto;width:min(230px,58vw);padding:0;background:#000;border-radius:10px;box-shadow:0 10px 30px #000c;overflow:hidden}
 #ytp.mini .bar{position:absolute;top:0;left:0;right:0;z-index:2;margin:0;padding:2px;background:linear-gradient(#000c,#0000);justify-content:flex-end}
-#ytp.mini .bar b,#ytp.mini .more{display:none}
+#ytp.mini .bar b,#ytp.mini .more,#ytp.mini .bar a{display:none}
 #ytp.mini .bar .ic{width:36px;height:36px;color:#fff}
 #ytp.mini #ytbox{border-radius:0}
 #ytp.mini [data-act=ytmini] svg{transform:rotate(180deg)}
@@ -367,7 +367,7 @@ function playYT(list,i){
   A.pause();closeFull();
   const ids=YTq.map(t=>t.vid);
   const p=$('#ytp');
-  p.innerHTML=`<div class="bar"><button class="ic" style="color:var(--ink)" data-act="ytmini" aria-label="Réduire et continuer l’écoute">${ic('down')}</button><b>${esc(YTcur.title)}</b><button class="ic" style="color:var(--ink)" data-act="ytclose" aria-label="Arrêter">${ic('close')}</button></div><div id="ytbox"><iframe src="https://www.youtube-nocookie.com/embed/${ids[0]}?autoplay=1&playsinline=1&rel=0${ids.length>1?'&playlist='+ids.slice(1).join(','):''}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc(YTcur.title)}"></iframe></div><div class="more"><p class="mut" style="text-align:center;margin:10px 0 0">Touche ⌄ pour réduire : le son continue pendant que tu navigues dans Zik.</p><h2>À suivre</h2>${listYT(YTq)}</div>`;
+  p.innerHTML=`<div class="bar"><button class="ic" style="color:var(--ink)" data-act="ytmini" aria-label="Réduire et continuer l’écoute">${ic('down')}</button><b>${esc(YTcur.title)}</b><a class="btn" style="height:36px;padding:0 12px;font-size:13px" href="https://www.youtube.com/watch?v=${ids[0]}" target="_blank" rel="noopener">Ouvrir dans YouTube</a><button class="ic" style="color:var(--ink)" data-act="ytclose" aria-label="Arrêter">${ic('close')}</button></div><div id="ytbox"><iframe src="https://www.youtube.com/embed/${ids[0]}?autoplay=1&playsinline=1&rel=0&origin=${encodeURIComponent(location.origin)}&playlist=${ids.join(',')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc(YTcur.title)}"></iframe></div><div class="more"><p class="mut" style="text-align:center;margin:10px 0 0">Touche ⌄ pour réduire : le son continue pendant que tu navigues dans Zik. Si YouTube te demande de te connecter, touche « Ouvrir dans YouTube ».</p><h2>À suivre</h2>${listYT(YTq)}</div>`;
   p.classList.add('open');p.classList.remove('mini');p.scrollTop=0;
   if(view.n!=='search')refresh();
 }
