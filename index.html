@@ -361,7 +361,7 @@ async function renderYT(box,q,my,ok){
   catch{if(!ok(my))return;const d=box.querySelector('.ytonline');if(d)d.innerHTML='<p class="note">La recherche YouTube ne répond pas pour le moment. Réessaie dans un instant.</p>'}
 }
 let YTcur=null,YTq=[];
-let ytApp=LS.get('ytApp',false);
+let ytApp=LS.get('ytApp2',true);
 function playYT(list,i){
   if(!list||!list[i])return;
   if(ytApp){A.pause();const a=document.createElement('a');a.href='https://www.youtube.com/watch?v='+list[i].vid;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();return}
@@ -510,7 +510,7 @@ document.addEventListener('click',e=>{
       case 'cancel':closeSheet();break;
       case 'raprefresh':rapDone=false;loadRap(true);toast('Actualisation…');break;
       case 'ytclose':closeYT();break;
-      case 'ytmode':ytApp=d.v==='1';LS.set('ytApp',ytApp);toast(ytApp?'Les sons s’ouvriront dans l’appli YouTube':'Les sons se liront dans Zik');refresh();break;
+      case 'ytmode':ytApp=d.v==='1';LS.set('ytApp2',ytApp);toast(ytApp?'Les sons s’ouvriront dans l’appli YouTube':'Les sons se liront dans Zik');refresh();break;
       case 'ytmini':{const p=$('#ytp');if(p.classList.contains('mini'))ytBig();else ytMini();break}
       case 'ytall':playYT(L[d.k],0);break;
       case 'ytshuf':{const a=L[d.k].slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}playYT(a,0);break}
