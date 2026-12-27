@@ -6,6 +6,9 @@ Site statique servi par GitHub Pages : https://orp63371.github.io/zk-player-7q4m
 - `index.html` : toute l'appli (HTML, CSS et JS dans un seul fichier, pas de build).
   Sons à la demande via le lecteur YouTube intégré (youtube-nocookie), titres libres Audius,
   radios en direct (radio-browser), MP3 importés stockés sur le téléphone.
+  Personnalisation stockée sur le téléphone (localStorage) : `follow` (artistes suivis, bouton « Suivre »)
+  et `ytArt` (nombre d'écoutes par artiste). « Nouveautés de tes artistes » et « Playlist Sport » en découlent ;
+  sans historique, on montre les artistes fr/ma.
 - `catalog.json` : `{"updated":"AAAA-MM-JJ","artists":[{"n":nom,"c":"fr|ma|us","t":[[idVidéo, titre, âgeEnJours], ...]}]}`.
   L'âge est compté au jour de `updated` ; l'appli ajoute les jours écoulés depuis. Titres triés du plus récent au plus ancien.
 - `channels.json` : artiste -> chaînes YouTube (chaîne officielle en premier, puis labels/VEVO).
