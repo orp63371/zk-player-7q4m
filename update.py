@@ -2,7 +2,8 @@
 """Met à jour catalog.json avec les dernières vidéos musicales de chaque artiste.
 
 Lit channels.json (artiste -> chaînes YouTube, la chaîne officielle en premier),
-récupère le flux RSS public de chaque chaîne (15 dernières vidéos), ajoute les
+récupère le flux RSS public de chaque chaîne (15 dernières vidéos),
+ou à défaut sa page « Vidéos », ajoute les
 nouveaux morceaux, recalcule l'âge en jours et retire ce qui n'est pas de la
 musique (teasers, vlogs, interviews, pubs, Shorts).
 
@@ -41,23 +42,67 @@ def music(title):
     return not BAD.search(title) or bool(GOOD.search(title))
 
 
-def feed(cid):
-    url = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + cid
-    for i in range(4):
+def get(url, lang='en'):
+    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0', 'Accept-Language': lang})
+    return urllib.request.urlopen(req, timeout=30).read()
+
+
+def from_feed(cid, today):
+    """Flux RSS : 15 dernières vidéos avec la date exacte."""
+    root = ET.fromstring(get('https://www.youtube.com/feeds/videos.xml?channel_id=' + cid))
+    out = []
+    for e in root.findall('a:entry', NS):
+        pub = datetime.date.fromisoformat(e.find('a:published', NS).text[:10])
+        out.append((e.find('yt:videoId', NS).text, html.unescape(e.find('a:title', NS).text or ''),
+                    (today - pub).days, '/shorts/' in e.find('a:link', NS).get('href'), True))
+    return out
+
+
+UNIT = {'mi': 0, 'h': 0, 'd': 1, 'j': 1, 'w': 7, 's': 7, 'mo': 30, 'm': 30, 'y': 365, 'a': 365}
+AGO = re.compile(r'(\d+)\s*(minutes?|min|hours?|h|days?|d|weeks?|w|months?|mo|years?|y)\s+ago'
+                 r'|il y a\s+(\d+)\s*(min|h|j|sem|m|a)\b')
+
+
+def unit(u):
+    return UNIT['mo' if u.startswith('mo') else 'mi' if u.startswith('mi') else u[0]]
+
+
+def from_page(cid, today, lang='en'):
+    """Secours si le flux RSS est refusé : page « Vidéos » de la chaîne (dates approximatives)."""
+    h = get('https://www.youtube.com/channel/%s/videos?hl=%s' % (cid, lang), lang).decode('utf-8', 'replace')
+    d = json.loads(re.search(r'var ytInitialData = (\{.*?\});</script>', h, re.S).group(1))
+    out, stack = [], [d]
+    while stack:
+        o = stack.pop()
+        if isinstance(o, list):
+            stack.extend(reversed(o))
+        elif isinstance(o, dict):
+            l = o.get('lockupViewModel')
+            if l and l.get('contentType') == 'LOCKUP_CONTENT_TYPE_VIDEO':
+                m = l.get('metadata', {}).get('lockupMetadataViewModel', {})
+                parts = [p.get('text', {}).get('content', '') for r in
+                         m.get('metadata', {}).get('contentMetadataViewModel', {}).get('metadataRows', [])
+                         for p in r.get('metadataParts', [])]
+                ago = AGO.search(' '.join(parts))
+                n, u = (ago.group(1), ago.group(2)) if ago and ago.group(1) else (ago.group(3), ago.group(4)) if ago else (0, '')
+                days = int(n) * unit(u) if ago else None
+                out.append((l['contentId'], m.get('title', {}).get('content', ''), days, False, False))
+            else:
+                stack.extend(reversed(list(o.values())))
+    return out[:30]
+
+
+def feed(cid, today, lang='en'):
+    for i in range(2):
         try:
-            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-            root = ET.fromstring(urllib.request.urlopen(req, timeout=30).read())
-            out = []
-            for e in root.findall('a:entry', NS):
-                link = e.find('a:link', NS).get('href')
-                out.append((e.find('yt:videoId', NS).text, html.unescape(e.find('a:title', NS).text or ''),
-                            e.find('a:published', NS).text[:10], '/shorts/' in link))
-            return out
-        except Exception as err:  # réseau ou chaîne indisponible : on réessaie puis on passe
-            last = err
-            time.sleep(5 * (i + 1))
-    print('  flux indisponible', cid, last, file=sys.stderr)
-    return None
+            return from_feed(cid, today)
+        except Exception:
+            time.sleep(3)
+    try:
+        return from_page(cid, today, lang)
+    except Exception as err:
+        print('  chaîne indisponible', cid, err, file=sys.stderr)
+        return None
 
 
 def main():
@@ -66,8 +111,9 @@ def main():
     today = datetime.datetime.now(datetime.timezone.utc).date()
     delta = (today - datetime.date.fromisoformat(cat['updated'])).days
     ids = sorted({c for v in chans.values() for c in v if c})
+    lang = {c: ('en' if a['c'] == 'us' else 'fr') for a in cat['artists'] for c in chans.get(a['n'], []) if c}
     with ThreadPoolExecutor(3) as ex:
-        feeds = dict(zip(ids, ex.map(feed, ids)))
+        feeds = dict(zip(ids, ex.map(lambda c: feed(c, today, lang.get(c, 'en')), ids)))
     if sum(f is None for f in feeds.values()) > len(ids) // 2:
         sys.exit('Trop de flux YouTube indisponibles, catalogue laissé tel quel.')
 
@@ -78,14 +124,14 @@ def main():
         idx = {t[0]: i for i, t in enumerate(tracks)}
         chs = chans.get(a['n'], [])
         for n, cid in enumerate(chs):
-            for vid, title, pub, short in feeds.get(cid) or []:
-                if short:
+            for vid, title, days, short, exact in feeds.get(cid) or []:
+                if short or days is None:
                     continue
-                days = (today - datetime.date.fromisoformat(pub)).days
                 if vid in idx:
-                    tracks[idx[vid]] = [vid, tracks[idx[vid]][1], days]
+                    if exact:  # une date approximative ne remplace pas une date exacte
+                        tracks[idx[vid]] = [vid, tracks[idx[vid]][1], days]
                     continue
-                if days > MAX_AGE or not music(title):
+                if days > MAX_AGE or (not exact and days >= MAX_AGE) or not music(title):
                     continue
                 if n > 0 and not any(k in norm(title) for k in keys(a['n'])):
                     continue  # chaîne de label : seulement les titres de l'artiste
