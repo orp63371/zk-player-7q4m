@@ -22,7 +22,7 @@ RATTRAPAGE = 120  # jours, pour un artiste tout juste ajouté ou demandé avec -
 MAX_NEW = 25     # titres ajoutés au plus par artiste et par passage
 N_TOP = 12       # morceaux les plus écoutés pour un artiste tout juste ajouté (le double avec --top)
 PIPED = ['https://api.piped.private.coffee']
-MINUTES = 25     # durée maximale d'un passage
+MINUTES = 30     # durée maximale d'un passage
 SKIP = re.compile(r'\(mixed\)|\bmixed\b|instrumental|sped up|slowed|speed up|karaok|a ?cappella|commentary|\bskit\b', re.I)
 
 
@@ -85,20 +85,20 @@ def youtube(track, cache={}):
     if key in cache:
         return cache[key]
     who, title, secs = names(track['artistName']), base(track['trackName']), track.get('trackTimeMillis', 0) / 1000
-    found = None
+    found, repond = None, False
     for flt in ('music_songs', 'videos'):
         q = urllib.parse.quote(track['artistName'] + ' ' + re.sub(r'[\(\[].*', '', track['trackName']))
         items = None
         for host in PIPED:
             try:
-                items = get('%s/search?q=%s&filter=%s' % (host, q, flt), 2).get('items') or []
+                items = get('%s/search?q=%s&filter=%s' % (host, q, flt), 1).get('items') or []
                 break
             except Exception:
                 pass
         time.sleep(0.8)
         if items is None:
-            down += 1
             continue
+        repond = True
         for it in items:
             t, up = it.get('title') or '', ' %s ' % norm(it.get('uploaderName'))
             same = base(t) == title or (flt == 'videos' and norm(t).endswith(' ' + title))
@@ -108,6 +108,7 @@ def youtube(track, cache={}):
                 break
         if found:
             break
+    down = 0 if repond else down + 1  # pannes d'affilée
     cache[key] = found
     return found
 
@@ -132,7 +133,7 @@ def main():
     vus = 0
     # d'abord les artistes demandés, puis ceux qui n'ont rien, puis les moins récemment vérifiés
     for a in sorted(cat['artists'], key=lambda a: (a['n'] not in force, bool(a['t']), a.get('v', ''))):
-        if time.time() > fin or down > 12 or fails > 12:
+        if time.time() > fin or down >= 6 or fails > 12:
             break
         vus += 1
         debut = time.time()
@@ -173,20 +174,20 @@ def main():
                 new, top = [], []
                 print('  Apple Music indisponible :', a['n'], err)
             for x in new:
-                if n < MAX_NEW and not known(base(x['trackName'])):
+                if down < 6 and n < MAX_NEW and not known(base(x['trackName'])):
                     add(x)
-            best = [known(base(x['trackName'])) or add(x) for x in top]
+            best = [known(base(x['trackName'])) or (add(x) if down < 6 else None) for x in top]
             best = list(dict.fromkeys(v for v in best if v))
             if best:
                 a['top'] = best
         a['t'] = sorted([t for t in tracks if age(t) is not None], key=age) + [t for t in tracks if age(t) is None]
-        if ok and down <= 12:
+        if ok and down < 6:
             a['v'] = today.isoformat()
         save()
         print('= %s : %d ajouté(s), %d s' % (a['n'], n, time.time() - debut), flush=True)
     print('%d artiste(s) vérifié(s) sur %d, %d titre(s) ajouté(s), %d introuvable(s), catalogue du %s'
           % (vus, len(cat['artists']), added, missed, today))
-    if (down > 12 or fails > 12) and not added:
+    if (down >= 6 or fails > 12) and not added:
         sys.exit('Services indisponibles : rien ajouté aujourd\'hui.')  # GitHub prévient par e-mail
 
 
