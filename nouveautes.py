@@ -16,8 +16,9 @@ import datetime, json, re, sys, time, unicodedata, urllib.parse, urllib.request
 ROOT = __file__.rsplit('/', 1)[0] if '/' in __file__ else '.'
 CAT, APPLE = ROOT + '/catalog.json', ROOT + '/apple.json'
 RECENT = 60      # jours : au-delà, ce n'est plus une nouveauté
+RATTRAPAGE = 120  # jours, pour un artiste tout juste ajouté ou demandé avec --top
 MAX_NEW = 25     # titres ajoutés au plus par artiste et par passage
-N_TOP = 25       # morceaux les plus écoutés demandés par artiste
+N_TOP = 12       # morceaux les plus écoutés pour un artiste tout juste ajouté (le double avec --top)
 PIPED = ['https://api.piped.private.coffee']
 SKIP = re.compile(r'\(mixed\)|\bmixed\b|instrumental|sped up|slowed|speed up|karaok|a ?cappella|commentary|\bskit\b', re.I)
 
@@ -137,11 +138,12 @@ def main():
             return vid
 
         if aid:
+            full = a['n'] in force or not a['t']
             try:
                 new = [x for x in songs(aid, country, True)
-                       if 0 <= (today - datetime.date.fromisoformat(x['releaseDate'][:10])).days <= RECENT]
+                       if 0 <= (today - datetime.date.fromisoformat(x['releaseDate'][:10])).days <= (RATTRAPAGE if full else RECENT)]
                 time.sleep(3)
-                top = songs(aid, country, False)[:N_TOP] if a['n'] in force or not a['t'] else []
+                top = songs(aid, country, False)[:N_TOP * (2 if a['n'] in force else 1)] if full else []
                 if top:
                     time.sleep(3)
             except Exception as err:
