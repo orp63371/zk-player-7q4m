@@ -346,6 +346,9 @@ function loadCat(){if(catP)return catP;catP=fetch('catalog.json',{cache:'no-cach
 const score=a=>(S.ytArt[a.n]||0)+(S.follow.includes(a.n)?5:0);
 const myArts=()=>CAT?CAT.filter(a=>score(a)>0).sort((x,y)=>score(y)-score(x)):[];
 const myNew=()=>{const m=new Set(myArts().map(a=>a.n)),c={};if(CAT)for(const a of CAT)c[a.n]=a.c;return NEW.filter(t=>m.size?m.has(t.artist):c[t.artist]!=='us')};
+const recentOf=c=>CAT.filter(a=>a.c===c).flatMap(a=>a.tr.filter(t=>t.days!=null&&t.days<=45).slice(0,4)).sort((x,y)=>x.days-y.days);
+const selection=()=>{if(!CAT)return [];const l=[recentOf('fr'),recentOf('ma'),recentOf('us')],seen=new Set(),out=[];for(let i=0;i<20;i++)for(const x of l){const t=x[i];if(t&&!seen.has(t.vid)){seen.add(t.vid);out.push(t)}}return out.slice(0,36)};
+const topOf=a=>(a.top||[]).map(v=>a.tr.find(t=>t.vid===v)).filter(Boolean);
 const sport=()=>{if(!CAT)return [];let a=myArts().slice(0,10);if(a.length<4)a=a.concat(CAT.filter(x=>x.c!=='us'&&!a.includes(x)&&x.tr.some(t=>t.days!=null&&t.days<=60))).slice(0,10);
  const l=a.map(x=>x.tr.filter(t=>t.days!=null&&!/live|acoustique|piano|lyrics? video|paroles/i.test(t.title)).slice(0,6)),out=[];
  for(let i=0;i<6;i++)for(const x of l)if(x[i])out.push(x[i]);return out.slice(0,40)};
@@ -394,13 +397,13 @@ function vArt(){
   return `<button class="ic" style="color:var(--ink);margin-left:-10px" data-act="back" aria-label="Retour">${ic('back')}</button>
   <div class="hero">${cover({id:a.id,title:a.n})}<div><span class="kind">${esc((CATS.find(c=>c[0]===a.c)||['',''])[1])}</span><h1>${esc(a.n)}</h1><span class="mut">${plural(a.tr.length)} · chaîne YouTube officielle</span></div></div>
   <div class="actions"><button class="chip${S.follow.includes(a.n)?' on':''}" data-act="follow" data-n="${esc(a.n)}">${S.follow.includes(a.n)?'Suivi ✓':'Suivre'}</button><button class="ic" data-act="ytshuf" data-k="${k}" aria-label="Lecture aléatoire">${ic('shuffle')}</button><button class="play-big" data-act="ytall" data-k="${k}" aria-label="Tout lire">${ic('play')}</button></div>
-  ${listYT(a.tr)}`;
+  ${topOf(a).length?`<h2>Meilleurs titres</h2>${listYT(topOf(a))}<h2>Tous les sons</h2>`:''}${listYT(a.tr)}`;
 }
 let YQ='';
 let yk=0;const ytResH=()=>{const my=++yk;setTimeout(()=>renderYT($('#ytres'),YQ,my,m=>m===yk),0);return ''};
 function vRap(){
   let h=`<h1>Rap</h1><p class="mut">Choisis un artiste pour écouter ses sons à la demande, ou lance une radio rap en direct (Skyrock, NRJ Rap Français, Génération JUL…). Touche ▶ pour enchaîner une liste.</p><div class="chips"><button class="chip" data-genre="0">Toutes les radios rap</button><button class="chip" data-genre="1">Radios hip-hop</button><button class="chip" data-act="raprefresh">Actualiser</button></div>`;
-  loadCat();h+=shelfYT('Nouveautés de tes artistes',myNew());h+=sportH();h+=`<h2>Sons à la demande</h2><form id="ytf" class="search yts" role="search">${ic('search')}<input id="ytq" type="search" placeholder="Un son, un artiste…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un son" value="${esc(YQ)}"></form><div class="chips" style="margin:8px 0 0"><button class="chip${ytApp?'':' on'}" data-act="ytmode" data-v="0">Lire dans Zik</button><button class="chip${ytApp?' on':''}" data-act="ytmode" data-v="1">Lire dans l’appli YouTube</button></div><p class="mut" style="margin:6px 0 0">Si YouTube te demande de te connecter, choisis « Lire dans l’appli YouTube ».</p><div id="ytres">${ytResH()}</div>${artGrid()}`;
+  loadCat();h+=shelfYT('Nouveautés de tes artistes',myNew());h+=shelfYT('Sélection du moment · FR, Maroc, US',selection());h+=sportH();h+=`<h2>Sons à la demande</h2><form id="ytf" class="search yts" role="search">${ic('search')}<input id="ytq" type="search" placeholder="Un son, un artiste…" autocomplete="off" enterkeyhint="search" aria-label="Chercher un son" value="${esc(YQ)}"></form><div class="chips" style="margin:8px 0 0"><button class="chip${ytApp?'':' on'}" data-act="ytmode" data-v="0">Lire dans Zik</button><button class="chip${ytApp?' on':''}" data-act="ytmode" data-v="1">Lire dans l’appli YouTube</button></div><p class="mut" style="margin:6px 0 0">Si YouTube te demande de te connecter, choisis « Lire dans l’appli YouTube ».</p><div id="ytres">${ytResH()}</div>${artGrid()}`;
   for(const [k,title] of RAP){const a=C[k];h+=a&&a.length?shelfP(title,a):`<h2>${esc(title)}</h2>${C[k+'Err']||(a&&!a.length)?offNote():loading()}`}
   return h;
 }
@@ -414,7 +417,7 @@ function vHome(){
   const quick=[colData('liked'),colData('local'),...S.playlists.slice(0,6).map(p=>colData(p.id))];
   let h=showInstall()?`<div class="install"><p>Installe Zik : dans Safari, touche <b>Partager</b> puis <b>Sur l’écran d’accueil</b>.</p><button class="ic" data-act="hideinstall" aria-label="Fermer">${ic('close')}</button></div>`:'';
   h+=`<h1>${greet()}</h1><div class="quick">${quick.map(c=>`<button class="qt" data-col="${esc(c.id)}">${cover(c,c.icon)}<span>${esc(c.title)}</span></button>`).join('')}</div>`;
-  h+=shelfYT('Nouveautés de tes artistes',myNew());h+=sportH();
+  h+=shelfYT('Nouveautés de tes artistes',myNew());h+=shelfYT('Sélection du moment · FR, Maroc, US',selection());h+=sportH();
   if(S.recent.length)h+=shelf('Écoutés récemment',S.recent);
   h+=C.trend&&C.trend.length?shelf('Tendances de la semaine',C.trend):`<h2>Tendances de la semaine</h2>${C.trendErr?offNote():loading()}`;
   h+=`<h2>Radios par genre</h2><div class="chips">${GENRES.map((g,i)=>`<button class="chip" data-genre="${i}">${g[0]}</button>`).join('')}</div>`;

@@ -1,0 +1,35 @@
+name: Nouveautés Zik
+# Chaque jour, ajoute les nouveautés des artistes à catalog.json. Gratuit, sans Claude.
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+    inputs:
+      top:
+        description: 'Artistes dont il faut refaire les meilleurs titres (séparés par des virgules)'
+        default: ''
+permissions:
+  contents: write
+  pages: write
+concurrency: nouveautes
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 nouveautes.py --top "$TOP"
+        env:
+          TOP: ${{ inputs.top }}
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "zik-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Catalogue du $(date +%d/%m/%Y)"
+          git push
+          # Un envoi fait par Actions ne relance pas la mise en ligne tout seul
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
