@@ -7,6 +7,8 @@
 
 apple.json associe chaque artiste à son identifiant Apple Music.
 Un artiste sans titres reçoit d'abord ses morceaux les plus écoutés.
+Le passage est limité dans le temps : les artistes vérifiés il y a le plus longtemps (champ « v »)
+passent en premier, les autres au passage suivant.
 
 Usage : python3 nouveautes.py [--top "Artiste 1,Artiste 2"]
 Aucune dépendance.
@@ -20,6 +22,7 @@ RATTRAPAGE = 120  # jours, pour un artiste tout juste ajouté ou demandé avec -
 MAX_NEW = 25     # titres ajoutés au plus par artiste et par passage
 N_TOP = 12       # morceaux les plus écoutés pour un artiste tout juste ajouté (le double avec --top)
 PIPED = ['https://api.piped.private.coffee']
+MINUTES = 25     # durée maximale d'un passage
 SKIP = re.compile(r'\(mixed\)|\bmixed\b|instrumental|sped up|slowed|speed up|karaok|a ?cappella|commentary|\bskit\b', re.I)
 
 
@@ -45,10 +48,12 @@ def get(url, tries=3):
     for i in range(tries):
         try:
             req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-            return json.loads(urllib.request.urlopen(req, timeout=30).read())
+            return json.loads(urllib.request.urlopen(req, timeout=15).read())
         except Exception as err:
             last = err
-            time.sleep(6 * (i + 1))
+            print('  … %s : %s' % (urllib.parse.urlsplit(url).netloc, err), flush=True)
+            if i < tries - 1:
+                time.sleep(5 * (i + 1))
     raise last
 
 
@@ -114,8 +119,24 @@ def main():
     delta = (today - datetime.date.fromisoformat(cat['updated'])).days
     age = lambda t: t[2] if len(t) > 2 else None
     added = fails = missed = 0
+    fin = time.time() + MINUTES * 60
+
+    def save():
+        with open(CAT, 'w', encoding='utf-8') as f:
+            json.dump(cat, f, ensure_ascii=False, separators=(',', ':'))
+
+    # Âges ramenés au jour d'aujourd'hui pour tout le monde, même ceux qui ne seront pas vérifiés
     for a in cat['artists']:
-        tracks = [[t[0], t[1], t[2] + delta] if age(t) is not None else t for t in a['t']]
+        a['t'] = [[t[0], t[1], t[2] + delta] if age(t) is not None else t for t in a['t']]
+    cat['updated'] = today.isoformat()
+    vus = 0
+    # d'abord les artistes demandés, puis ceux qui n'ont rien, puis les moins récemment vérifiés
+    for a in sorted(cat['artists'], key=lambda a: (a['n'] not in force, bool(a['t']), a.get('v', ''))):
+        if time.time() > fin or down > 12 or fails > 12:
+            break
+        vus += 1
+        debut = time.time()
+        tracks = list(a['t'])
         ids, titles = {t[0] for t in tracks}, [(parts(t[1]), t[0]) for t in tracks]
         known = lambda k: next((v for t, v in titles if k in t), None)
         aid, country, n = apple.get(a['n']), 'US' if a['c'] == 'us' else 'FR', 0
@@ -137,6 +158,7 @@ def main():
                 print('+ %s : %s (%s)' % (a['n'], title, x['releaseDate'][:10]))
             return vid
 
+        ok = bool(aid)
         if aid:
             full = a['n'] in force or not a['t']
             try:
@@ -147,7 +169,7 @@ def main():
                 if top:
                     time.sleep(3)
             except Exception as err:
-                fails += 1
+                fails, ok = fails + 1, False
                 new, top = [], []
                 print('  Apple Music indisponible :', a['n'], err)
             for x in new:
@@ -158,12 +180,14 @@ def main():
             if best:
                 a['top'] = best
         a['t'] = sorted([t for t in tracks if age(t) is not None], key=age) + [t for t in tracks if age(t) is None]
-    if fails > len(cat['artists']) // 2 or (down > 5 and not added):
-        sys.exit('Services indisponibles, catalogue laissé tel quel.')
-    cat['updated'] = today.isoformat()
-    with open(CAT, 'w', encoding='utf-8') as f:
-        json.dump(cat, f, ensure_ascii=False, separators=(',', ':'))
-    print('%d titre(s) ajouté(s), %d introuvable(s), catalogue du %s' % (added, missed, today))
+        if ok and down <= 12:
+            a['v'] = today.isoformat()
+        save()
+        print('= %s : %d ajouté(s), %d s' % (a['n'], n, time.time() - debut), flush=True)
+    print('%d artiste(s) vérifié(s) sur %d, %d titre(s) ajouté(s), %d introuvable(s), catalogue du %s'
+          % (vus, len(cat['artists']), added, missed, today))
+    if (down > 12 or fails > 12) and not added:
+        sys.exit('Services indisponibles : rien ajouté aujourd\'hui.')  # GitHub prévient par e-mail
 
 
 if __name__ == '__main__':
