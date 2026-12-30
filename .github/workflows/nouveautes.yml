@@ -1,0 +1,48 @@
+name: Nouveautés Zik
+# Chaque vendredi (jour des sorties), ajoute les nouveautés de tous les artistes à catalog.json.
+# Gratuit, sans Claude. Lancement à la main : onglet Actions > Nouveautés Zik > Run workflow.
+on:
+  schedule:
+    - cron: '23 6 * * 5'   # vendredi 7 h 23 à Paris (8 h 23 l'été)
+  workflow_dispatch:
+    inputs:
+      top:
+        description: 'Artistes dont il faut refaire les meilleurs titres (séparés par des virgules)'
+        default: ''
+  push:
+    branches: [main]
+    paths: [apple.json, nouveautes.py, .github/workflows/nouveautes.yml]
+permissions:
+  contents: write
+  pages: write
+  actions: write
+concurrency: nouveautes
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - id: maj
+        run: python3 nouveautes.py --top "$TOP"
+        env:
+          TOP: ${{ inputs.top || (github.event_name == 'push' && 'ElGrandeToto') || '' }}
+      - name: Publier
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "zik-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add catalog.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Catalogue du $(date +%d/%m/%Y)"
+          git pull -q --rebase
+          git push
+          # filet de sécurité pour la mise en ligne
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
+      - name: Continuer s'il reste des artistes
+        if: steps.maj.outputs.reste != '' && steps.maj.outputs.reste != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run nouveautes.yml --ref main
