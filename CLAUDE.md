@@ -33,6 +33,10 @@ Site statique servi par GitHub Pages : https://orp63371.github.io/zk-player-7q4m
 - GitHub Action « Nouveautés Zik » : chaque vendredi, sans Claude (voir plus haut). C'est la mise à jour principale.
 - En complément, une tâche Claude programmée lance `update.py` chaque lundi à 7 h 43 (Paris) pour les clips des chaînes YouTube.
 
+## Ouverture sur iPhone
+- Depuis le 01/01/2027, l'icône de l'écran d'accueil ouvre Zik dans Safari (`display: browser`, pas de `apple-mobile-web-app-capable`) :
+  le boss veut le même comportement de lecture que dans Safari, que l'appli en plein écran ne donne pas. Ne pas remettre `standalone`.
+
 ## Limites connues
 - Les morceaux sortis seulement en audio (sans vidéo sur la chaîne de l'artiste) ne sont pas dans les flux RSS ;
   YouTube Music ne répond pas aux requêtes sans navigateur. Les ajouter à la main si besoin.
