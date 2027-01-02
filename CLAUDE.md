@@ -46,6 +46,6 @@ Site statique servi par GitHub Pages : https://orp63371.github.io/zk-player-7q4m
 - Réseau d'une session cloud Claude : `www.youtube.com` doit être autorisé ; trop de requêtes rapides donnent des erreurs 503.
 
 ## cadre/ (appli à part, sans lien avec Zik)
-- `cadre/` : score du jour et planning, page statique hors connexion (`sw.js`), sans Claude ni serveur. Données dans le téléphone seulement (`cadre.*`).
+- `cadre/` : tableau de bord noir et or (jour, agenda, habitudes, objectifs, sport, argent, journal), page statique hors connexion (`sw.js`), sans Claude ni serveur. Données dans le téléphone seulement (`cadre.*`).
 - Dépôt public : aucun planning, lieu ni donnée perso dans le code. Le planning se colle dans l'appli, à partir d'un texte privé.
-- Après une modification, augmenter `cadre-1` dans `sw.js`.
+- Après une modification, augmenter `cadre-2` dans `sw.js`.
