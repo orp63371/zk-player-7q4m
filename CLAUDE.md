@@ -44,3 +44,8 @@ Site statique servi par GitHub Pages : https://orp63371.github.io/zk-player-7q4m
 - GitHub Actions ne peut pas lancer `update.py` : YouTube renvoie 503 aux serveurs de GitHub (testé le 23/12/2026).
   `nouveautes.py` y marche, car il passe par iTunes et Piped (testé le 30/12/2026). Piped renvoie parfois des erreurs 500 : le script réessaie au passage suivant.
 - Réseau d'une session cloud Claude : `www.youtube.com` doit être autorisé ; trop de requêtes rapides donnent des erreurs 503.
+
+## cadre/ (appli à part, sans lien avec Zik)
+- `cadre/` : score du jour et planning, page statique hors connexion (`sw.js`), sans Claude ni serveur. Données dans le téléphone seulement (`cadre.*`).
+- Dépôt public : aucun planning, lieu ni donnée perso dans le code. Le planning se colle dans l'appli, à partir d'un texte privé.
+- Après une modification, augmenter `cadre-1` dans `sw.js`.
